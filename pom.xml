@@ -10,7 +10,6 @@
     <modules>
         <module>poti-api</module>
         <module>poti-services</module>
-        <module>poti-persistence</module>
     </modules>
 
     <properties>
@@ -33,6 +32,11 @@
                 <version>${quarkus.platform.version}</version>
                 <type>pom</type>
                 <scope>import</scope>
+            </dependency>
+            <dependency>
+                <groupId>si.bonradar</groupId>
+                <artifactId>poti-services</artifactId>
+                <version>${project.version}</version>
             </dependency>
         </dependencies>
     </dependencyManagement>
