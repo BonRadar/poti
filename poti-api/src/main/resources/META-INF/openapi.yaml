@@ -1,8 +1,16 @@
-openapi: 3.0.3
+openapi: 3.1.0
 info:
   title: Poti API
   version: 1.0.0
   description: "Mikrostoritev za izračun poti med dvema točkama (hoja in avtobus LPP) ob podanem času odhoda. Vsak klic vrne eno pot A → B; povratno pot koordinator zahteva z ločenim klicem."
+  contact:
+    name: BonRadar
+    url: https://github.com/BonRadar/poti
+servers:
+  - url: http://localhost:8080
+    description: "Lokalni razvoj."
+security:
+  - jwt: []
 tags:
   - name: routes
     description: "Izračun poti med dvema točkama."
@@ -11,6 +19,7 @@ paths:
     get:
       tags: [routes]
       operationId: getRoute
+      security: []
       summary: "Pot od A do B ob času T"
       description: "Izračuna pot od izhodišča do cilja za podan čas odhoda. Pot je sestavljena iz odsekov (hoja in avtobus). Če poti ni mogoče najti, je odgovor še vedno 200 s statusom NO_ROUTE; napaka (502) pomeni, da zunanji ponudnik podatkov ne deluje."
       parameters:
@@ -45,12 +54,84 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Route" }
-        "400":
-          description: "Neveljavni ali manjkajoči parametri."
-        "502":
-          description: "Zunanji ponudnik podatkov o prevozu ne deluje ali vrne napako."
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "422": { $ref: "#/components/responses/InvalidInput" }
+        "500": { $ref: "#/components/responses/InternalError" }
+        "502": { $ref: "#/components/responses/BadGateway" }
 components:
+  securitySchemes:
+    jwt:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: "Predvideno za kasneje; trenutno so vse operacije javne."
+  responses:
+    BadRequest:
+      description: "Zahtevek je napačno oblikovan, npr. vrednost parametra ni število ali veljaven čas. Tip: https://api.bonradar.si/problems/bad-request"
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    InvalidInput:
+      description: "Parametri manjkajo ali so izven dovoljenega obsega; odgovor našteje vse napake naenkrat. Tip: https://api.bonradar.si/problems/validation"
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/ValidationProblem" }
+    InternalError:
+      description: "Nepričakovana napaka strežnika; odgovor ne vsebuje podrobnosti. Tip: https://api.bonradar.si/problems/internal-error"
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    BadGateway:
+      description: "Zunanji ponudnik podatkov o prevozu ne deluje ali vrne napako. Tip: https://api.bonradar.si/problems/upstream-unavailable"
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
   schemas:
+    Problem:
+      type: object
+      description: "Opis napake po RFC 9457 (Problem Details). Dodatna polja so dovoljena."
+      required: [type, title, status]
+      properties:
+        type:
+          type: string
+          format: uri-reference
+          description: "Stabilen URI vrste problema."
+        title:
+          type: string
+          description: "Kratek povzetek vrste problema."
+        status:
+          type: integer
+          format: int32
+          description: "HTTP statusna koda."
+        detail:
+          type: string
+          description: "Razlaga tega konkretnega primera."
+        instance:
+          type: string
+          format: uri-reference
+          description: "URI zahtevka, pri katerem je prišlo do napake."
+    ValidationProblem:
+      description: "Problem z naštetimi napakami validacije."
+      allOf:
+        - $ref: "#/components/schemas/Problem"
+        - type: object
+          required: [errors]
+          properties:
+            errors:
+              type: array
+              items:
+                $ref: "#/components/schemas/ValidationError"
+    ValidationError:
+      type: object
+      description: "Ena napaka validacije."
+      required: [pointer, detail]
+      properties:
+        pointer:
+          type: string
+          description: "Parameter ali polje, na katerega se napaka nanaša (npr. originLat)."
+        detail:
+          type: string
+          description: "Opis napake."
     RouteStatus:
       type: string
       description: "Rezultat iskanja poti. OK: pot je najdena. NO_ROUTE: pot v danem času ne obstaja (ni napaka)."
