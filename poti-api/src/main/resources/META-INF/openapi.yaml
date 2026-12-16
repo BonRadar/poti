@@ -7,7 +7,7 @@ info:
     name: BonRadar
     url: https://github.com/BonRadar/poti
 servers:
-  - url: http://localhost:8080
+  - url: http://localhost:8080/api/v1
     description: "Lokalni razvoj."
 security:
   - jwt: []
@@ -15,7 +15,7 @@ tags:
   - name: routes
     description: "Izračun poti med dvema točkama."
 paths:
-  /api/v1/routes:
+  /routes:
     get:
       tags: [routes]
       operationId: getRoute
