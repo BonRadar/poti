@@ -3,11 +3,14 @@ info:
   title: Poti API
   version: 1.0.0
   description: "Mikrostoritev za izračun poti med dvema točkama (hoja in avtobus LPP) ob podanem času odhoda. Vsak klic vrne eno pot A → B; povratno pot koordinator zahteva z ločenim klicem."
+servers:
+  - url: http://localhost:8080/api/v1
+    description: "Lokalni razvoj."
 tags:
   - name: routes
     description: "Izračun poti med dvema točkama."
 paths:
-  /api/v1/routes:
+  /routes:
     get:
       tags: [routes]
       operationId: getRoute
