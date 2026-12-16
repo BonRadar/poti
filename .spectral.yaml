@@ -1,0 +1,12 @@
+extends: ["spectral:oas"]
+rules:
+  operation-operationId: error
+  operation-tags: error
+  no-x-headers:
+    description: Headers without X- prefix (RFC 6648)
+    severity: error
+    given: "$..parameters[?(@.in == 'header')].name"
+    then:
+      function: pattern
+      functionOptions:
+        notMatch: '^[Xx]-'
