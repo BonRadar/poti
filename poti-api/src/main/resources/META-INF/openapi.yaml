@@ -3,14 +3,11 @@ info:
   title: Poti API
   version: 1.0.0
   description: "Mikrostoritev za izračun poti med dvema točkama (hoja in avtobus LPP) ob podanem času odhoda. Vsak klic vrne eno pot A → B; povratno pot koordinator zahteva z ločenim klicem."
-servers:
-  - url: http://localhost:8080/api/v1
-    description: "Lokalni razvoj."
   contact:
     name: BonRadar
     url: https://github.com/BonRadar/poti
 servers:
-  - url: http://localhost:8080
+  - url: http://localhost:8080/api/v1
     description: "Lokalni razvoj."
 security:
   - jwt: []
