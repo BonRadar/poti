@@ -13,6 +13,8 @@
     </modules>
 
     <properties>
+        <!-- prazna privzeta vrednost za module, kjer argLine ne nastavi Quarkus -->
+        <argLine></argLine>
         <compiler-plugin.version>3.15.0</compiler-plugin.version>
         <maven.compiler.release>25</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
