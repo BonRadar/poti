@@ -20,3 +20,13 @@ jobs:
           cache: maven
       - run: ./mvnw -B verify
       - run: npx --yes @stoplight/spectral-cli@6.17.1 lint poti-api/src/main/resources/META-INF/openapi.yaml
+      # oasdiff: nezdružljiva sprememba pogodbe glede na ciljno vejo ustavi gradnjo
+      - if: github.event_name == 'pull_request'
+        run: git fetch --depth=1 origin ${{ github.base_ref }}
+      - if: github.event_name == 'pull_request'
+        uses: oasdiff/oasdiff-action/breaking@v0.2.8
+        with:
+          base: origin/${{ github.base_ref }}:poti-api/src/main/resources/META-INF/openapi.yaml
+          revision: HEAD:poti-api/src/main/resources/META-INF/openapi.yaml
+          fail-on: ERR
+          review: 'false' # pogodbe ne nalagamo na oasdiff.com
