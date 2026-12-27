@@ -1,0 +1,5 @@
+# rezultati gradnje, zgodovina gita, lokalne nastavitve
+**/target/
+.git
+.env
+!.env.example
