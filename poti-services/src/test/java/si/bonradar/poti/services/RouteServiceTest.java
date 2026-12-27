@@ -83,7 +83,17 @@ class RouteServiceTest {
     }
 
     private static Route find(GeoPoint origin, GeoPoint destination, Connection... connections) {
-        TransitProvider provider = (from, until) -> new Timetable(STOPS, List.of(connections));
+        var provider = new TransitProvider() {
+            @Override
+            public Timetable timetable(Instant from, Instant until) {
+                return new Timetable(STOPS, List.of(connections));
+            }
+
+            @Override
+            public boolean isReady() {
+                return true;
+            }
+        };
         return new RouteService(provider).findRoute(origin, destination, NOON);
     }
 

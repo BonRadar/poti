@@ -1,7 +1,9 @@
 package si.bonradar.poti.services.lpp;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import jakarta.ws.rs.ProcessingException;
 import java.io.File;
@@ -50,6 +52,16 @@ class GtfsTransitProviderTest {
                 new Connection("t1/2026-12-28", "6", "b", "c",
                         Instant.parse("2026-12-28T23:06:00Z"), Instant.parse("2026-12-28T23:20:00Z"))),
                 timetable.connections());
+    }
+
+    @Test
+    void isReadyOnlyAfterTimetableIsLoaded() {
+        var provider = new GtfsTransitProvider(() -> zip(FEED), clock);
+        assertFalse(provider.isReady());
+
+        provider.refreshIfStale();
+
+        assertTrue(provider.isReady());
     }
 
     @Test
