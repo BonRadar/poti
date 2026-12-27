@@ -12,4 +12,14 @@ public record GeoPoint(double lat, double lon) {
             throw new IllegalArgumentException("lon mora biti med -180 in 180: " + lon);
         }
     }
+
+    /** Zračna (haversine) razdalja v metrih. */
+    public double distanceTo(GeoPoint other) {
+        double latDelta = Math.toRadians(other.lat - lat);
+        double lonDelta = Math.toRadians(other.lon - lon);
+        double a = Math.pow(Math.sin(latDelta / 2), 2)
+                + Math.cos(Math.toRadians(lat)) * Math.cos(Math.toRadians(other.lat))
+                * Math.pow(Math.sin(lonDelta / 2), 2);
+        return 2 * 6_371_000 * Math.asin(Math.sqrt(a));
+    }
 }
