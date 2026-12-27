@@ -13,4 +13,7 @@ public interface TransitProvider {
      * @throws UpstreamUnavailableException če vozni red ni na voljo
      */
     Timetable timetable(Instant from, Instant until);
+
+    /** Ali je vozni red naložen. Ne sme klicati zunanjih storitev, ker ga uporablja readiness. */
+    boolean isReady();
 }

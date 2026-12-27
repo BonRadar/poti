@@ -41,6 +41,11 @@ public class GtfsTransitProvider implements TransitProvider {
         return current.timetable(from, until);
     }
 
+    @Override
+    public boolean isReady() {
+        return feed != null;
+    }
+
     /**
      * Prvič teče ob zagonu. Pogosto preverjanje poskrbi, da se neuspešen prenos hitro ponovi;
      * prenese pa le, če podatkov ni ali so starejši od enega dne.

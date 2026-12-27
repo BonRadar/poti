@@ -26,6 +26,11 @@ public class FakeTransitProvider implements TransitProvider {
     }
 
     @Override
+    public boolean isReady() {
+        return !unavailable;
+    }
+
+    @Override
     public Timetable timetable(Instant from, Instant until) {
         if (unavailable) {
             throw new UpstreamUnavailableException("Vozni red ni na voljo.", null);
