@@ -14,6 +14,16 @@ You can run your application in dev mode that enables live coding using:
 
 > **_NOTE:_**  Quarkus now ships with a Dev UI, which is available in dev mode only at <http://localhost:8080/q/dev/>.
 
+## Zagon v Dockerju
+
+```shell script
+docker compose up -d --build
+curl localhost:8080/q/health/ready
+docker compose down
+```
+
+Ob zagonu storitev prenese vozni red LPP, zato readiness nekaj sekund vrača 503.
+
 ## Packaging and running the application
 
 The application can be packaged using:
