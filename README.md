@@ -1,32 +1,87 @@
 # poti
 
-This project uses Quarkus, the Supersonic Subatomic Java Framework.
+Mikrostoritev sistema BonRadar, ki izračuna pot med dvema točkama v Ljubljani (hoja in avtobus LPP) za podan čas odhoda.
 
-If you want to learn more about Quarkus, please visit its website: <https://quarkus.io/>.
+## Odgovornosti
 
-## Running the application in dev mode
+- `GET /api/v1/routes`: ena pot A → B (povratno pot odjemalec zahteva z ločenim klicem).
+- Vozni red LPP (datoteka GTFS) prenese ob zagonu, ga hrani v pomnilniku in enkrat na dan osveži. Baze nima.
+- Išče samo poti brez prestopanja: peš (do 2,5 km) ali peš, ena avtobusna linija in peš (do 800 m do postaje).
 
-You can run your application in dev mode that enables live coding using:
+Opis API: [docs/api.md](docs/api.md), pogodba: [openapi.yaml](poti-api/src/main/resources/META-INF/openapi.yaml).
 
-```shell script
+## Zgradba
+
+| Mapa | Vsebina |
+|---|---|
+| `poti-api` | pogodba OpenAPI, vir REST, preslikava napak, kontrole zdravja; edina zagonljiva aplikacija |
+| `poti-services` | domena, izračun poti, vrata `TransitProvider` in branje GTFS |
+| `k8s` | manifesti za Kubernetes |
+
+## Predpogoji
+
+- JDK 25 (Temurin). Mavena ni treba namestiti, ker ga prenese `./mvnw`.
+- Docker za zagon v vsebniku.
+- `kind` in `kubectl` za zagon v Kubernetesu.
+- Internetna povezava do `data.lpp.si`.
+
+## Namestitev
+
+```shell
+git clone https://github.com/BonRadar/poti.git
+cd poti
+```
+
+Vsi ukazi spodaj se izvajajo v korenu repozitorija.
+
+## Razvojni način
+
+```shell
+# zažene storitev in ob spremembi kode naloži novo različico
 ./mvnw quarkus:dev
 ```
 
-> **_NOTE:_**  Quarkus now ships with a Dev UI, which is available in dev mode only at <http://localhost:8080/q/dev/>.
+Ob zagonu storitev prenese vozni red, zato `/q/health/ready` nekaj sekund vrača 503.
 
-## Zagon v Dockerju
+| Naslov | Vsebina |
+|---|---|
+| <http://localhost:8080/q/swagger-ui> | Swagger UI (samo v razvojnem načinu) |
+| <http://localhost:8080/q/openapi> | pogodba OpenAPI |
+| <http://localhost:8080/q/health> | stanje storitve (`/live`, `/ready`, `/started`) |
 
-```shell script
+## Testi
+
+```shell
+# prevede kodo in požene vse teste; testi LPP ne kličejo
+./mvnw verify
+
+# samo en testni razred
+./mvnw test -pl poti-services -Dtest=RouteServiceTest
+
+# preveri pogodbo (potrebuje Node.js)
+npx --yes @stoplight/spectral-cli@6.17.1 lint poti-api/src/main/resources/META-INF/openapi.yaml
+```
+
+CI ob vsakem PR požene `verify`, Spectral in `oasdiff` (nezdružljive spremembe pogodbe).
+
+## Gradnja
+
+```shell
+./mvnw package
+java -jar poti-api/target/quarkus-app/quarkus-run.jar
+```
+
+## Zagon v vsebniku
+
+```shell
 docker compose up -d --build
 curl localhost:8080/q/health/ready
 docker compose down
 ```
 
-Ob zagonu storitev prenese vozni red LPP, zato readiness nekaj sekund vrača 503.
-
 ## Zagon v Kubernetesu (kind)
 
-```shell script
+```shell
 kind create cluster --name prpo
 docker build -t poti:1.0.0 .
 kind load docker-image poti:1.0.0 --name prpo
@@ -35,55 +90,14 @@ kubectl rollout status deployment/poti
 kubectl port-forward service/poti 8080:8080
 ```
 
-## Packaging and running the application
+Če sliko znova zgradiš z isto oznako, jo po `kind load` uveljavi z `kubectl rollout restart deployment/poti`.
 
-The application can be packaged using:
+## Okoljske spremenljivke
 
-```shell script
-./mvnw package
-```
-
-It produces the `quarkus-run.jar` file in the `target/quarkus-app/` directory.
-Be aware that it’s not an _über-jar_ as the dependencies are copied into the `target/quarkus-app/lib/` directory.
-
-The application is now runnable using `java -jar target/quarkus-app/quarkus-run.jar`.
-
-If you want to build an _über-jar_, execute the following command:
-
-```shell script
-./mvnw package -Dquarkus.package.jar.type=uber-jar
-```
-
-The application, packaged as an _über-jar_, is now runnable using `java -jar target/*-runner.jar`.
-
-## Creating a native executable
-
-You can create a native executable using:
-
-```shell script
-./mvnw package -Dnative
-```
-
-Or, if you don't have GraalVM installed, you can run the native executable build in a container using:
-
-```shell script
-./mvnw package -Dnative -Dquarkus.native.container-build=true
-```
-
-You can then execute your native executable with: `./target/poti-1.0.0-SNAPSHOT-runner`
-
-If you want to learn more about building native executables, please consult <https://quarkus.io/guides/maven-tooling>.
-
-## Related Guides
-
-- REST Jackson ([guide](https://quarkus.io/guides/rest#json-serialisation)): Jackson serialization support for Quarkus REST. This extension is not compatible with the quarkus-resteasy extension, or any of the extensions that depend on it
-- Hibernate Validator ([guide](https://quarkus.io/guides/validation)): Bean validation using Hibernate Validator and Jakarta Validation annotations
-- SmallRye OpenAPI ([guide](https://quarkus.io/guides/openapi-swaggerui)): Generate OpenAPI schemas and serve Swagger UI for REST API documentation
-
-## Provided Code
-
-### REST
-
-Easily start your REST Web Services
-
-[Related guide section...](https://quarkus.io/guides/getting-started-reactive#reactive-jax-rs-resources)
+| Spremenljivka | Privzeto | Pomen |
+|---|---|---|
+| `QUARKUS_HTTP_PORT` | `8080` | vrata storitve |
+| `QUARKUS_REST_CLIENT_LPP_URL` | `https://data.lpp.si/api` | naslov LPP |
+| `QUARKUS_REST_CLIENT_LPP_CONNECT_TIMEOUT` | `5000` | časovna omejitev povezave v ms |
+| `QUARKUS_REST_CLIENT_LPP_READ_TIMEOUT` | `60000` | časovna omejitev prenosa v ms |
+| `BONRADAR_GTFS_CHECK_INTERVAL` | `5m` | kako pogosto preveri, ali je treba vozni red prenesti |
