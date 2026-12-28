@@ -1,0 +1,61 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: poti-config
+data:
+  # naslov LPP (za vozni red)
+  QUARKUS_REST_CLIENT_LPP_URL: https://data.lpp.si/api
+  # preverimo ali je treba vozni red prenesti
+  BONRADAR_GTFS_CHECK_INTERVAL: 5m
+---
+# Deployment skrbi, da vedno tečeta dve repliki, in ju posodablja postopno
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: poti
+spec:
+  replicas: 2
+  # po tej oznaki Deployment prepozna svoje pode
+  selector:
+    matchLabels: {app: poti}
+  template:
+    metadata:
+      labels: {app: poti}
+    spec:
+      containers:
+        - name: poti
+          image: poti:1.0.0
+          # slika je naložena v gručo ročno (kind load)
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8080
+          envFrom:
+            - configMapRef: {name: poti-config}
+          # requests: rezervirano za pod; limits: nad to porabo rama se kontejner ubije
+          resources:
+            requests: {memory: 512Mi, cpu: 250m}
+            limits: {memory: 512Mi}
+          # ostali sondi čakata, dokler se aplikacija ne zažene
+          startupProbe:
+            httpGet: {path: /q/health/started, port: 8080}
+            periodSeconds: 2
+            failureThreshold: 30
+          # pod dobi promet šele ko je ready
+          readinessProbe:
+            httpGet: {path: /q/health/ready, port: 8080}
+            periodSeconds: 5
+          # ob treh zaporednih napakah se kontejner ponovno zažene
+          livenessProbe:
+            httpGet: {path: /q/health/live, port: 8080}
+            periodSeconds: 10
+            failureThreshold: 3
+---
+# stalen naslov http://poti:8080, ki porazdeli promet med pripravljene pode
+apiVersion: v1
+kind: Service
+metadata:
+  name: poti
+spec:
+  selector: {app: poti}
+  ports:
+    - port: 8080
