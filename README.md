@@ -24,6 +24,17 @@ docker compose down
 
 Ob zagonu storitev prenese vozni red LPP, zato readiness nekaj sekund vrača 503.
 
+## Zagon v Kubernetesu (kind)
+
+```shell script
+kind create cluster --name prpo
+docker build -t poti:1.0.0 .
+kind load docker-image poti:1.0.0 --name prpo
+kubectl apply -f k8s/
+kubectl rollout status deployment/poti
+kubectl port-forward service/poti 8080:8080
+```
+
 ## Packaging and running the application
 
 The application can be packaged using:
